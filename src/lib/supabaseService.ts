@@ -389,6 +389,7 @@ export async function fetchUserFocusSessions(userId: string): Promise<FocusSessi
       subject: row.subject,
       completedAt: row.completed_at,
       date: row.date,
+      notes: row.notes || '',
     }));
   } catch (err) {
     console.error('Error fetching focus sessions:', err);
@@ -401,21 +402,66 @@ export async function saveUserFocusSession(userId: string, session: FocusSession
   if (!supabase) return false;
 
   try {
+    const payloadWithNotes = {
+      id: session.id,
+      user_id: userId,
+      duration_minutes: session.durationMinutes,
+      session_type: session.sessionType,
+      subject: session.subject,
+      notes: session.notes || '',
+      completed_at: session.completedAt,
+      date: session.date,
+    };
+
     const { error } = await supabase
       .from('pomodoro_sessions')
-      .insert({
-        id: session.id,
-        user_id: userId,
-        duration_minutes: session.durationMinutes,
-        session_type: session.sessionType,
-        subject: session.subject,
-        completed_at: session.completedAt,
-        date: session.date,
-      });
+      .insert(payloadWithNotes);
 
-    return !error;
+    if (error) {
+      // Fallback gracefully if notes column is not migrated yet in Supabase
+      if (error.message?.toLowerCase().includes('notes') || error.code === 'PGRST204') {
+        console.warn('pomodoro_sessions.notes column not found in Supabase yet; falling back to insert without notes.');
+        const { error: fallbackError } = await supabase
+          .from('pomodoro_sessions')
+          .insert({
+            id: session.id,
+            user_id: userId,
+            duration_minutes: session.durationMinutes,
+            session_type: session.sessionType,
+            subject: session.subject,
+            completed_at: session.completedAt,
+            date: session.date,
+          });
+        return !fallbackError;
+      }
+      return false;
+    }
+
+    return true;
   } catch (err) {
     console.error('Error inserting focus session:', err);
+    return false;
+  }
+}
+
+export async function updateUserFocusSessionNotes(userId: string, sessionId: string, notes: string): Promise<boolean> {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+
+  try {
+    const { error } = await supabase
+      .from('pomodoro_sessions')
+      .update({ notes })
+      .eq('id', sessionId)
+      .eq('user_id', userId);
+
+    if (error) {
+      console.error('Error updating focus session notes:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('Error updating focus session notes:', err);
     return false;
   }
 }

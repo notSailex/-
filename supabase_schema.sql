@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS public.pomodoro_sessions (
   duration_minutes INTEGER NOT NULL,
   session_type TEXT NOT NULL CHECK (session_type IN ('study', 'work', 'reading', 'meditation')),
   subject TEXT NOT NULL,
+  notes TEXT DEFAULT '',
   completed_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL,
   date DATE NOT NULL,
   created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
@@ -388,6 +389,11 @@ ALTER TABLE public.notes ADD COLUMN IF NOT EXISTS reminder_date TEXT;
 ALTER TABLE public.notes ADD COLUMN IF NOT EXISTS reminder_time TEXT;
 ALTER TABLE public.notes ADD COLUMN IF NOT EXISTS reminder_frequency TEXT DEFAULT 'once';
 ALTER TABLE public.notes ADD COLUMN IF NOT EXISTS reminder_completed BOOLEAN DEFAULT FALSE;
+
+-- ==============================================================================
+-- إضافة عمود توثيق الإنجاز (notes) لجدول جلسات التركيز (Pomodoro Sessions)
+-- ==============================================================================
+ALTER TABLE public.pomodoro_sessions ADD COLUMN IF NOT EXISTS notes TEXT DEFAULT '';
 
 -- ==============================================================================
 -- كيفية تعيين حسابك كـ "أدمن" (Admin):

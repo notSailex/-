@@ -92,6 +92,12 @@ export interface AppSettings {
 // ----------------------------------------------------
 export type FocusSessionType = 'study' | 'work' | 'reading' | 'meditation';
 
+export interface FocusSessionTask {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface FocusSession {
   id: string;
   durationMinutes: number;
@@ -99,6 +105,7 @@ export interface FocusSession {
   subject: string;
   completedAt: string; // ISO string
   date: string; // YYYY-MM-DD
+  notes?: string; // توثيق ما أنجزه المستخدم بعد انتهاء الجلسة
 }
 
 // ----------------------------------------------------
